@@ -13,6 +13,6 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: ameleo-display-protocol version, the host and the agent (name and version) on each side.
+      description: qdw-agent-protocol version, the host and the agent (name and version) on each side.
     validations:
       required: true
