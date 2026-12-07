@@ -1,10 +1,10 @@
 [package]
-name = "ameleo-display-protocol"
-version = "0.4.0"
+name = "qdw-agent-protocol"
+version = "0.4.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "D-Bus interfaces between a QEMU -display dbus host and its guest agent"
-repository = "https://github.com/ameleo/ameleo-display-protocol"
+repository = "https://github.com/ameleo/qdw-agent-protocol"
 readme = "README.md"
 keywords = ["qemu", "dbus", "guest-agent", "virtualization"]
 categories = ["api-bindings", "virtualization"]

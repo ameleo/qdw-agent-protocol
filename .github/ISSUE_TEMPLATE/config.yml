@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/ameleo/ameleo-display-protocol/security/advisories/new
+    url: https://github.com/ameleo/qdw-agent-protocol/security/advisories/new
     about: Report vulnerabilities privately, not as a public issue.

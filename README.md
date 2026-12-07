@@ -1,4 +1,4 @@
-# ameleo-display-protocol
+# qdw-agent-protocol
 
 This crate defines the D-Bus contract between a host that serves a QEMU `-display dbus` virtual
 machine and the agent running in its guest. The two talk over one virtio-serial port, with a
@@ -7,8 +7,8 @@ interfaces as [zbus](https://crates.io/crates/zbus) proxies, documented method b
 host uses them to call the agent, and the agent uses them to call the host back.
 
 Known agents, both under the GPL version 3:
-[ameleo-display-agent-win](https://github.com/ameleo/ameleo-display-agent-win) for Windows
-guests, and [ameleo-display-agent-linux](https://github.com/ameleo/ameleo-display-agent-linux)
+[qdw-agent-win](https://github.com/ameleo/qdw-agent-win) for Windows
+guests, and [qdw-agent-linux](https://github.com/ameleo/qdw-agent-linux)
 for Linux guests.
 
 ## QEMU setup
@@ -157,7 +157,7 @@ driver's printing preferences).
 
 ```toml
 [dependencies]
-ameleo-display-protocol = { git = "https://github.com/ameleo/ameleo-display-protocol", tag = "v0.4.0" }
+qdw-agent-protocol = { git = "https://github.com/ameleo/qdw-agent-protocol", tag = "v0.4.1" }
 ```
 
 It uses zbus 6. The default `tokio` feature runs zbus on Tokio; the `default-rt` feature runs it on
