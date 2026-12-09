@@ -113,7 +113,7 @@ driver's printing preferences).
 
 ```toml
 [dependencies]
-qdw-agent-protocol = { git = "https://github.com/ameleo/qdw-agent-protocol", tag = "v0.4.1" }
+qdw-agent-protocol = { git = "https://github.com/ameleo/qdw-agent-protocol", tag = "v0.6.0" }
 ```
 
 It uses zbus 6. The default `tokio` feature runs zbus on Tokio; the `default-rt` feature runs it on

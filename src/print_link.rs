@@ -20,13 +20,13 @@
 
 use std::io::{self, Read, Write};
 
-pub const PIPE_NAME: &str = r"\\.\pipe\ameleo-display-agent-print";
+pub const PIPE_NAME: &str = r"\\.\pipe\qdw-agent-print";
 
 /// The family name of the app's package (`Name_<publisher id>`, the id
 /// derived from its publisher `CN=Ameleo`).
-pub const PACKAGE_FAMILY_NAME: &str = "Ameleo.DisplayAgent.Printers_8ndmhckkynd76";
-/// The URI scheme of the virtual printers: `ameleo-display-agent:<slot>`.
-pub const URI_SCHEME: &str = "ameleo-display-agent";
+pub const PACKAGE_FAMILY_NAME: &str = "Ameleo.QdwAgent.Printers_8ndmhckkynd76";
+/// The URI scheme of the virtual printers: `qdw-agent:<slot>`.
+pub const URI_SCHEME: &str = "qdw-agent";
 
 /// Larger than any PrintTicket or PrintCapabilities.
 const MAX_MESSAGE: usize = 16 * 1024 * 1024;
@@ -301,7 +301,7 @@ impl Reply {
     }
 }
 
-/// The slot of a virtual printer URI `ameleo-display-agent:<slot>`.
+/// The slot of a virtual printer URI `qdw-agent:<slot>`.
 pub fn slot_of_uri(uri: &str) -> Option<u16> {
     let (scheme, rest) = uri.split_once(':')?;
     scheme
@@ -326,12 +326,12 @@ mod tests {
                 ticket: "<psf:PrintTicket/>".into(),
             },
             Request::Job {
-                printer: "ameleo-display-agent:3".into(),
+                printer: "qdw-agent:3".into(),
                 title: "doc".into(),
                 ticket: "<t/>".into(),
             },
             Request::Capabilities {
-                printer: "ameleo-display-agent:3".into(),
+                printer: "qdw-agent:3".into(),
             },
             Request::Attach {
                 installed: vec!["A (redirected)".into(), "B (redirected)".into()],
@@ -366,7 +366,7 @@ mod tests {
         for c in [
             Command::Install {
                 name: "A (redirected)".into(),
-                uri: "ameleo-display-agent:0".into(),
+                uri: "qdw-agent:0".into(),
             },
             Command::Remove { name: "A".into() },
             Command::SetDefault { name: "A".into() },
@@ -389,10 +389,10 @@ mod tests {
 
     #[test]
     fn uris() {
-        assert_eq!(uri_of_slot(4), "ameleo-display-agent:4");
-        assert_eq!(slot_of_uri("ameleo-display-agent:4"), Some(4));
-        assert_eq!(slot_of_uri("AMELEO-DISPLAY-AGENT:4/"), Some(4));
+        assert_eq!(uri_of_slot(4), "qdw-agent:4");
+        assert_eq!(slot_of_uri("qdw-agent:4"), Some(4));
+        assert_eq!(slot_of_uri("QDW-AGENT:4/"), Some(4));
         assert_eq!(slot_of_uri("other-printer:4"), None);
-        assert_eq!(slot_of_uri("ameleo-display-agent:x"), None);
+        assert_eq!(slot_of_uri("qdw-agent:x"), None);
     }
 }

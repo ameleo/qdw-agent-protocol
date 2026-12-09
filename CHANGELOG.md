@@ -2,6 +2,13 @@
 
 This file lists the changes in each release.
 
+## 0.6.0 — 2026-12-09
+
+- `print_link`: the names follow the agent's, qdw-agent. The pipe is
+  `\\.\pipe\qdw-agent-print`, the app's package `Ameleo.QdwAgent.Printers_8ndmhckkynd76` and the
+  URI scheme of the virtual printers `qdw-agent`. An agent and a Print Support App must move
+  together. The D-Bus interfaces do not change.
+
 ## 0.5.0 — 2026-12-09
 
 - `fr.ameleo.Agent.Camera1` and the `camera` and `camera_control` modules are removed: the host
