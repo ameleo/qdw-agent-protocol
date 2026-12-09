@@ -2,6 +2,15 @@
 
 This file lists the changes in each release.
 
+## Unreleased
+
+- `fr.ameleo.Agent.Camera1` and the `camera` and `camera_control` modules are removed: the host
+  now shows client cameras to the guest as a USB video class device over usb-redir, without the
+  agent.
+- `fr.ameleo.Agent.Drive1` / `fr.ameleo.Host.Drive1` and the `drive` module are removed: no host
+  redirects client drives any more.
+- `Agent1.Reset` no longer mentions cameras and drives.
+
 ## 0.4.1 — 2026-12-07
 
 - The crate and its repository are renamed `qdw-agent-protocol`
