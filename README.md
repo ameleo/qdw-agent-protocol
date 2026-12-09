@@ -24,10 +24,10 @@ stream.
 
 ## Sessions
 
-The host is the D-Bus client and authenticates with `AUTH ANONYMOUS`; the agent is the server.
-Every new handshake on the stream starts a new session, and the agent then drops its clipboard
-ownership, transfers in progress, client cameras, printers and drives. An agent should follow the
-D-Bus framing on the stream rather than rely on the port to report that the host went away.
+The host is the D-Bus client and authenticates with `AUTH ANONYMOUS`; the agent is the server. Every
+new handshake on the stream starts a new session, and the agent then drops its clipboard ownership,
+transfers in progress and client printers. An agent should follow the D-Bus framing on the stream
+rather than rely on the port to report that the host went away.
 
 The agent exports these interfaces at `/fr/ameleo/Agent`:
 
@@ -39,9 +39,7 @@ The agent exports these interfaces at `/fr/ameleo/Agent`:
 | `fr.ameleo.Agent.FileClipboard1` | `LockClipData(id)`, `UnlockClipData(id)`, `FileContents(lindex, flags, position, requested, clip_data_id, has_clip_data_id)` |
 | `fr.ameleo.Agent.Display1` | `SetEffects(no_wallpaper, no_font_smoothing, no_animation)` |
 | `fr.ameleo.Agent.FileTransfer1` | `Start(name, size)`, `Write(id, data)`, `Finish(id)`, `Cancel(id)` |
-| `fr.ameleo.Agent.Camera1` | `AddCamera(id, name, formats)`, `RemoveCamera(id)`, `PushFrame(id, timestamp_us, h264)`; signals `StreamRequested`, `StreamStopped` and `KeyFrameNeeded` |
 | `fr.ameleo.Agent.Printer1` | `AddPrinter(id, name, is_default, capabilities, default_ticket)`, `RemovePrinter(id)`, `DocumentPropertiesDone(request_id, print_ticket, cancelled)` |
-| `fr.ameleo.Agent.Drive1` | Client drives; see [Drives](#drives-ms-rdpefs) |
 | `fr.ameleo.Agent.Consent1` | `Ask(id, kind, who)`, `End(id)`: the signed-in user's consent before someone else views or controls the session; see [Consent](#consent) |
 
 The host exports these interfaces at `/fr/ameleo/Host`:
@@ -51,7 +49,6 @@ The host exports these interfaces at `/fr/ameleo/Host`:
 * `fr.ameleo.Host.FileClipboard1`, with the same methods as the agent's, which the agent calls
   when a guest app pastes files copied on the host side.
 * `fr.ameleo.Host.Printer1`, for print jobs and the client driver's dialog.
-* `fr.ameleo.Host.Drive1`, for the files of the client drives.
 
 Conventions: `head` is the virtio-gpu scanout index. Buttons use the QEMU `InputButton`
 numbering. Text is UTF-8 with `\n` line endings on the wire. Interfaces are versioned by name: an
@@ -75,33 +72,6 @@ the PDUs without translating them.
 * On the host side, never wait for the client inside the loop that relays input and encodes
   frames: the pointer and the screen would freeze for as long as a file chunk takes.
 
-## Cameras (MS-RDPECAM)
-
-Each client camera becomes a camera in the guest. The host forwards the client's H.264 stream:
-
-1. When the client announces a camera, the host calls `AddCamera(id, name, formats)`, where
-   `formats` lists the H.264 formats the camera offers as `(width, height, fps_num, fps_den)`.
-   Sizes must be even and at most 3840x2160, with at most 4 cameras. Announce 30 fps or less.
-2. When an app opens the camera, the agent emits `StreamRequested(id, format index)`. The host
-   starts that stream on the client and sends every access unit with `PushFrame`, in Annex B
-   format with the SPS and PPS in band. `PushFrame` has no reply.
-3. When no app uses the camera anymore, the agent emits `StreamStopped(id)`.
-4. When its decoder needs an IDR frame, the agent emits `KeyFrameNeeded(id)`, at most once per
-   second. The host restarts the client stream.
-5. The host calls `RemoveCamera(id)` when the camera goes away. Cameras also go away when the
-   D-Bus session ends.
-
-Controls such as brightness, contrast, focus and zoom (MS-RDPECAM version 2):
-
-* After `AddCamera`, the host calls `SetControls(id, controls)` with the client's Property List
-  Response and the current value of each property (Property Value Response). Each control is
-  `(set, property, capabilities, min, max, step, default, mode, value)`, with the MS-RDPECAM
-  numbers unchanged (see the `camera_control` module).
-* When an app changes a control, the agent emits `ControlRequested(id, set, property, mode,
-  value)`. The host sends the Set Property Value Request, then calls `ControlValue(id, set,
-  property, mode, value)` with the value the camera took. On an Error Response, it reports the
-  value the camera kept.
-
 ## Printers (Easy Print)
 
 * **Options.** `AddPrinter` carries the client driver's PrintCapabilities and its default
@@ -115,20 +85,6 @@ Controls such as brightness, contrast, focus and zoom (MS-RDPECAM version 2):
   it (`Metadata/Job_PT.xml`), through `Host.Printer1.BeginJob`, then `WriteJob` in chunks of up
   to 256 KiB, then `EndJob`. The host writes the document to the client's Easy Print printer.
 * **Lifecycle.** `RemovePrinter`, `Agent1.Reset` and a new D-Bus session remove the printers.
-
-## Drives (MS-RDPEFS)
-
-`fr.ameleo.Agent.Drive1` and `fr.ameleo.Host.Drive1` make the client's redirected drives
-available in the guest.
-
-* **No copy in the guest.** Every operation of a guest app becomes one call to the host, which
-  forwards it to the client as the matching RDPDR request: opening with the app's own NT
-  parameters, reading, writing, querying and setting information, listing directories and
-  querying volume information. The client's file system answers, and its `NTSTATUS` goes back to
-  the app.
-* **Client changes.** The host calls `Changed` (after a `NotifyChangeDirectory` on the root) so
-  that the agent can refresh the guest's views.
-* **End.** `RemoveDrive`, `Agent1.Reset` and a new D-Bus session remove the drives.
 
 ## Consent
 
