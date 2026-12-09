@@ -2,7 +2,7 @@
 
 This file lists the changes in each release.
 
-## Unreleased
+## 0.5.0 — 2026-12-09
 
 - `fr.ameleo.Agent.Camera1` and the `camera` and `camera_control` modules are removed: the host
   now shows client cameras to the guest as a USB video class device over usb-redir, without the
