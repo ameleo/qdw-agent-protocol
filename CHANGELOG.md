@@ -2,7 +2,7 @@
 
 This file lists the changes in each release.
 
-## Unreleased
+## 0.7.0 — 2026-12-10
 
 - `fr.ameleo.Agent.Mouse1`, `iface::MOUSE` and `Button` are removed: the host places the pointer
   with QEMU's own tablet, on every screen, without the agent.
