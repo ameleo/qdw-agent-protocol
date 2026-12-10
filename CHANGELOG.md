@@ -2,6 +2,11 @@
 
 This file lists the changes in each release.
 
+## Unreleased
+
+- `fr.ameleo.Agent.Mouse1`, `iface::MOUSE` and `Button` are removed: the host places the pointer
+  with QEMU's own tablet, on every screen, without the agent.
+
 ## 0.6.0 — 2026-12-09
 
 - `print_link`: the names follow the agent's, qdw-agent. The pipe is

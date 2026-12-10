@@ -34,7 +34,6 @@ The agent exports these interfaces at `/fr/ameleo/Agent`:
 | Interface | Content |
 |---|---|
 | `fr.ameleo.Agent1` | `Version`, `Channels` and `SessionLocked` properties; `Reset()`, called when the client goes away, which also locks the session |
-| `fr.ameleo.Agent.Mouse1` | `SetAbsPosition(head, x, y)`, `Press/Release(button)`, `Scroll(dx, dy)` |
 | `fr.ameleo.Agent.Clipboard1` | `Grab(serial, mimes)`, `Release()`, `Request(mimes)`, `MaxSize`; signals `Grabbed` and `Released` |
 | `fr.ameleo.Agent.FileClipboard1` | `LockClipData(id)`, `UnlockClipData(id)`, `FileContents(lindex, flags, position, requested, clip_data_id, has_clip_data_id)` |
 | `fr.ameleo.Agent.Display1` | `SetEffects(no_wallpaper, no_font_smoothing, no_animation)` |
@@ -50,8 +49,7 @@ The host exports these interfaces at `/fr/ameleo/Host`:
   when a guest app pastes files copied on the host side.
 * `fr.ameleo.Host.Printer1`, for print jobs and the client driver's dialog.
 
-Conventions: `head` is the virtio-gpu scanout index. Buttons use the QEMU `InputButton`
-numbering. Text is UTF-8 with `\n` line endings on the wire. Interfaces are versioned by name: an
+Conventions: text is UTF-8 with `\n` line endings on the wire. Interfaces are versioned by name: an
 incompatible change creates a new interface, and an existing signature never changes.
 
 ## File clipboard (MS-RDPECLIP)

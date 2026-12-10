@@ -9,9 +9,9 @@ opensource@ameleo.fr.
 
 ## Changing an interface
 
-Interfaces are versioned by name (`fr.ameleo.Agent.Mouse1`), and a published interface never
+Interfaces are versioned by name (`fr.ameleo.Agent.Clipboard1`), and a published interface never
 changes incompatibly. You may add a method, signal or property when existing peers can safely
-ignore it. Any other change needs a new interface (`Mouse2`), and the old one stays until no
+ignore it. Any other change needs a new interface (`Clipboard2`), and the old one stays until no
 agent or host needs it anymore. Document each change in [CHANGELOG.md](CHANGELOG.md).
 
 ## Developer Certificate of Origin
