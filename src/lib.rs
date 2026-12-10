@@ -30,7 +30,6 @@
 //!
 //! * Text is UTF-8 with `\n` line endings on the wire. The agent converts it
 //!   to the guest's conventions.
-//! * Mouse buttons use the QEMU `InputButton` numbering; see [`Button`].
 //! * Interfaces are versioned by name (`...1`). An incompatible change creates
 //!   a new interface; an existing signature never changes.
 
@@ -47,7 +46,6 @@ pub mod print_link;
 
 pub mod iface {
     pub const AGENT: &str = "fr.ameleo.Agent1";
-    pub const MOUSE: &str = "fr.ameleo.Agent.Mouse1";
     pub const CLIPBOARD: &str = "fr.ameleo.Agent.Clipboard1";
     pub const DISPLAY: &str = "fr.ameleo.Agent.Display1";
     pub const FILE_TRANSFER: &str = "fr.ameleo.Agent.FileTransfer1";
@@ -88,39 +86,6 @@ pub mod file_contents {
 
 /// The maximum payload of one `FileTransfer1.Write` call.
 pub const FILE_CHUNK_MAX: usize = 256 * 1024;
-
-/// Mouse buttons, numbered like the QEMU `InputButton` enumeration.
-#[repr(u32)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Button {
-    Left = 0,
-    Middle = 1,
-    Right = 2,
-    WheelUp = 3,
-    WheelDown = 4,
-    Side = 5,
-    Extra = 6,
-    WheelLeft = 7,
-    WheelRight = 8,
-}
-
-impl TryFrom<u32> for Button {
-    type Error = u32;
-    fn try_from(v: u32) -> std::result::Result<Self, u32> {
-        Ok(match v {
-            0 => Self::Left,
-            1 => Self::Middle,
-            2 => Self::Right,
-            3 => Self::WheelUp,
-            4 => Self::WheelDown,
-            5 => Self::Side,
-            6 => Self::Extra,
-            7 => Self::WheelLeft,
-            8 => Self::WheelRight,
-            other => return Err(other),
-        })
-    }
-}
 
 /// Errors returned by the agent.
 #[derive(zbus::DBusError, Debug)]
@@ -166,31 +131,6 @@ pub trait Agent {
     /// clipboard ownership, aborts transfers, removes the client printers,
     /// and locks the guest session, but keeps the D-Bus session open. Call it when the remote client disconnects.
     fn reset(&self) -> zbus::Result<()>;
-}
-
-/// An absolute pointer that supports several heads.
-///
-/// Coordinates are relative to the head. `head` is the virtio-gpu scanout
-/// index, which is also the index of the QEMU console for that head.
-#[zbus::proxy(
-    interface = "fr.ameleo.Agent.Mouse1",
-    default_service = "fr.ameleo.Agent",
-    default_path = "/fr/ameleo/Agent"
-)]
-pub trait Mouse {
-    #[zbus(no_reply)]
-    fn set_abs_position(&self, head: u32, x: u32, y: u32) -> zbus::Result<()>;
-
-    #[zbus(no_reply)]
-    fn press(&self, button: u32) -> zbus::Result<()>;
-
-    #[zbus(no_reply)]
-    fn release(&self, button: u32) -> zbus::Result<()>;
-
-    /// Scrolls with high resolution, in Windows wheel units (120 is one
-    /// notch).
-    #[zbus(no_reply)]
-    fn scroll(&self, dx: i32, dy: i32) -> zbus::Result<()>;
 }
 
 /// The clipboard, agent side.
