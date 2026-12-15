@@ -45,8 +45,6 @@ pub const HOST_PATH: &str = "/fr/ameleo/Host";
 pub mod iface {
     pub const AGENT: &str = "fr.ameleo.Agent1";
     pub const CLIPBOARD: &str = "fr.ameleo.Agent.Clipboard1";
-    pub const DISPLAY: &str = "fr.ameleo.Agent.Display1";
-    pub const FILE_TRANSFER: &str = "fr.ameleo.Agent.FileTransfer1";
     pub const FILE_CLIPBOARD: &str = "fr.ameleo.Agent.FileClipboard1";
     pub const HOST_CLIPBOARD: &str = "fr.ameleo.Host.Clipboard1";
     pub const HOST_FILE_CLIPBOARD: &str = "fr.ameleo.Host.FileClipboard1";
@@ -79,9 +77,6 @@ pub mod file_contents {
     /// The size of one FILEDESCRIPTORW structure.
     pub const DESCRIPTOR_SIZE: usize = 592;
 }
-
-/// The maximum payload of one `FileTransfer1.Write` call.
-pub const FILE_CHUNK_MAX: usize = 256 * 1024;
 
 /// Errors returned by the agent.
 #[derive(zbus::DBusError, Debug)]
@@ -233,49 +228,6 @@ pub trait HostFileClipboard {
         clip_data_id: u32,
         has_clip_data_id: bool,
     ) -> zbus::Result<Vec<u8>>;
-}
-
-/// Desktop settings for remote sessions.
-///
-/// There is deliberately no monitor configuration here: resolution and
-/// layout belong to the display driver (EDID and hotplug), and the agent
-/// never changes the display configuration itself.
-#[zbus::proxy(
-    interface = "fr.ameleo.Agent.Display1",
-    default_service = "fr.ameleo.Agent",
-    default_path = "/fr/ameleo/Agent"
-)]
-pub trait Display {
-    /// The agent keeps these settings across reboots and applies them again
-    /// at every logon.
-    fn set_effects(
-        &self,
-        disable_wallpaper: bool,
-        disable_font_smoothing: bool,
-        disable_animation: bool,
-    ) -> zbus::Result<()>;
-}
-
-/// Files pushed from the host to the guest, saved in the user's Downloads
-/// folder.
-///
-/// The method replies provide flow control: the host sends the next chunk
-/// once `Write` has returned.
-#[zbus::proxy(
-    interface = "fr.ameleo.Agent.FileTransfer1",
-    default_service = "fr.ameleo.Agent",
-    default_path = "/fr/ameleo/Agent"
-)]
-pub trait FileTransfer {
-    /// Starts a transfer and returns its id.
-    fn start(&self, name: &str, size: u64) -> zbus::Result<u32>;
-    /// Writes the next chunk, at most [`FILE_CHUNK_MAX`] bytes.
-    fn write(&self, id: u32, data: Vec<u8>) -> zbus::Result<()>;
-    /// Checks the size, keeps the file and shows the folder to the user.
-    /// Returns the final file name, which may carry a ` (n)` suffix.
-    fn finish(&self, id: u32) -> zbus::Result<String>;
-    /// Cancels the transfer and deletes the partial file.
-    fn cancel(&self, id: u32) -> zbus::Result<()>;
 }
 
 /// What the host asks the user's consent for: [`ConsentProxy::ask`]'s `kind`.
