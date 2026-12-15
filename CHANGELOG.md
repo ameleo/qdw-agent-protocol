@@ -2,7 +2,7 @@
 
 This file lists the changes in each release.
 
-## Unreleased
+## 0.8.0 — 2026-12-15
 
 - `fr.ameleo.Agent.Printer1` / `fr.ameleo.Host.Printer1`, `iface::PRINTER`,
   `iface::HOST_PRINTER`, the `printer` module and `print_link` are removed: the host now shows
