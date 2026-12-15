@@ -2,6 +2,12 @@
 
 This file lists the changes in each release.
 
+## Unreleased
+
+- `fr.ameleo.Agent.Printer1` / `fr.ameleo.Host.Printer1`, `iface::PRINTER`,
+  `iface::HOST_PRINTER`, the `printer` module and `print_link` are removed: the host now shows
+  client printers to the guest as IPP-over-USB printers over usb-redir, without the agent.
+
 ## 0.7.0 — 2026-12-10
 
 - `fr.ameleo.Agent.Mouse1`, `iface::MOUSE` and `Button` are removed: the host places the pointer

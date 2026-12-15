@@ -42,16 +42,12 @@ pub const AGENT_PATH: &str = "/fr/ameleo/Agent";
 /// The object path where the host exports all its interfaces.
 pub const HOST_PATH: &str = "/fr/ameleo/Host";
 
-pub mod print_link;
-
 pub mod iface {
     pub const AGENT: &str = "fr.ameleo.Agent1";
     pub const CLIPBOARD: &str = "fr.ameleo.Agent.Clipboard1";
     pub const DISPLAY: &str = "fr.ameleo.Agent.Display1";
     pub const FILE_TRANSFER: &str = "fr.ameleo.Agent.FileTransfer1";
     pub const FILE_CLIPBOARD: &str = "fr.ameleo.Agent.FileClipboard1";
-    pub const PRINTER: &str = "fr.ameleo.Agent.Printer1";
-    pub const HOST_PRINTER: &str = "fr.ameleo.Host.Printer1";
     pub const HOST_CLIPBOARD: &str = "fr.ameleo.Host.Clipboard1";
     pub const HOST_FILE_CLIPBOARD: &str = "fr.ameleo.Host.FileClipboard1";
     pub const CONSENT: &str = "fr.ameleo.Agent.Consent1";
@@ -128,8 +124,9 @@ pub trait Agent {
     fn session_locked(&self) -> zbus::Result<bool>;
 
     /// Tells the agent that the remote client went away. The agent drops
-    /// clipboard ownership, aborts transfers, removes the client printers,
-    /// and locks the guest session, but keeps the D-Bus session open. Call it when the remote client disconnects.
+    /// clipboard ownership, aborts transfers and locks the guest session, but
+    /// keeps the D-Bus session open. Call it when the remote client
+    /// disconnects.
     fn reset(&self) -> zbus::Result<()>;
 }
 
@@ -236,143 +233,6 @@ pub trait HostFileClipboard {
         clip_data_id: u32,
         has_clip_data_id: bool,
     ) -> zbus::Result<Vec<u8>>;
-}
-
-/// Printer limits of the agent.
-pub mod printer {
-    /// The number of client printers that can be shown at the same time.
-    pub const MAX_PRINTERS: u32 = 32;
-    /// The largest PrintCapabilities or PrintTicket accepted by
-    /// `AddPrinter`, in bytes.
-    pub const MAX_XML: usize = 4 * 1024 * 1024;
-    /// The largest job document chunk in one `WriteJob` call.
-    pub const CHUNK_MAX: usize = 256 * 1024;
-}
-
-/// Client printers (RDP printer redirection with Easy Print), shown as
-/// printers in the guest.
-///
-/// Jobs reach the host as OpenXPS documents, which the host writes to the
-/// client's Easy Print printer.
-///
-/// The client driver's options are available in the guest: the agent builds
-/// the printer's capabilities from the PrintCapabilities that the host gives
-/// in `AddPrinter`, and the printing preferences open the client driver's
-/// own dialog on the client ([`HostPrinterProxy::document_properties`]). The
-/// settings the user chooses there stay with the guest printer and are sent
-/// with every job.
-///
-/// Flow:
-/// 1. The client announces a printer, and the host calls `AddPrinter`. The
-///    call returns at once; the agent installs the printer for the logged on
-///    user, either immediately or when the user logs on.
-/// 2. When apps print, the agent calls `BeginJob`, `WriteJob`... and `EndJob`
-///    on [`HostPrinterProxy`].
-/// 3. When the client printer goes away, the host calls `RemovePrinter(id)`
-///    and the agent deletes the printer at once. When the D-Bus session ends
-///    (or on `Agent1.Reset`), the agent keeps the printers for 60 s, unusable.
-///    A printer with the same name in the next session reuses its guest
-///    printer, along with the user's settings; the others are then deleted.
-///
-/// The host chooses the printer ids.
-#[zbus::proxy(
-    interface = "fr.ameleo.Agent.Printer1",
-    default_service = "fr.ameleo.Agent",
-    default_path = "/fr/ameleo/Agent"
-)]
-pub trait Printer {
-    /// `name` is the name shown in the guest. When `is_default` is true, the
-    /// printer is the client's default printer, and the agent makes it the
-    /// guest user's default printer.
-    ///
-    /// `capabilities` is the client driver's PrintCapabilities XML (MS-RDPEXPS
-    /// `GetPrintCapabilities`). `default_ticket` is the driver's default
-    /// PrintTicket (the ticket of its default DEVMODE), which gives the guest
-    /// printer its defaults: the capabilities do not say which option is the
-    /// default, so without it the agent guesses (one-sided, portrait, and so
-    /// on). Either may be empty; without capabilities, the guest printer only
-    /// has generic options. Each is at most [`printer::MAX_XML`] bytes.
-    fn add_printer(
-        &self,
-        id: u32,
-        name: &str,
-        is_default: bool,
-        capabilities: &str,
-        default_ticket: &str,
-    ) -> zbus::Result<()>;
-
-    fn remove_printer(&self, id: u32) -> zbus::Result<()>;
-
-    /// Answers [`HostPrinterProxy::document_properties`] with the PrintTicket the
-    /// user chose in the client driver's dialog, or with `cancelled` set.
-    fn document_properties_done(
-        &self,
-        request_id: u32,
-        print_ticket: &str,
-        cancelled: bool,
-    ) -> zbus::Result<()>;
-}
-
-/// The host side of [`PrinterProxy`]: the client printers.
-///
-/// The agent sends a job document with `BeginJob`, then `WriteJob` for each
-/// chunk in order (at most [`printer::CHUNK_MAX`] bytes each), then `EndJob`
-/// once the host has received everything. The replies provide flow control:
-/// the agent sends the next chunk after the previous call returns.
-/// `AbortJob` drops a job, for example when it is cancelled in the guest or
-/// the connection is lost. The agent chooses the job ids, which are unique
-/// for the agent's lifetime.
-///
-/// PrintTickets are Print Schema XML for the client driver. They hold the
-/// standard settings (`psk:`) and the client driver's own settings in its
-/// namespaces. Their prefixes may differ from the client's: only the
-/// namespace URIs matter.
-#[zbus::proxy(
-    interface = "fr.ameleo.Host.Printer1",
-    default_service = "fr.ameleo.Host",
-    default_path = "/fr/ameleo/Host"
-)]
-pub trait HostPrinter {
-    /// `document_format` is the job's MIME type, `application/oxps`: the host
-    /// writes the document to the client's Easy Print printer unchanged.
-    /// `job_name` and `user_name` are as the guest app and user gave them,
-    /// and may be empty. `print_ticket` holds the settings to print with, for
-    /// the client driver: the user's choices from the guest dialogs and the
-    /// client driver's dialog, including the driver's `PageDevmodeSnapshot`
-    /// (its whole DEVMODE in base64, in the driver's `oemdriverpt` namespace)
-    /// when it has one. The document already carries the same ticket as its
-    /// job PrintTicket (`Metadata/Job_PT.xml`); it is given here for
-    /// information.
-    fn begin_job(
-        &self,
-        printer_id: u32,
-        job_id: u32,
-        document_format: &str,
-        job_name: &str,
-        user_name: &str,
-        print_ticket: &str,
-    ) -> zbus::Result<()>;
-    fn write_job(&self, job_id: u32, data: Vec<u8>) -> zbus::Result<()>;
-    /// Ends a job once the whole document is written. Returns when the host
-    /// has taken the document.
-    fn end_job(&self, job_id: u32) -> zbus::Result<()>;
-    fn abort_job(&self, job_id: u32) -> zbus::Result<()>;
-
-    /// Shows the client driver's own document properties dialog on the
-    /// client (MS-RDPEXPS `ASYNC_DOC_PROPS_REQ`). The dialog starts from
-    /// `print_ticket`, the guest printer's current settings as in
-    /// [`HostPrinterProxy::begin_job`]: the client driver's ticket that the user
-    /// chose last, whose `PageDevmodeSnapshot` is the DEVMODE to start from.
-    /// The call returns at once. When the user closes the dialog, however
-    /// long it stays open, the host calls [`PrinterProxy::document_properties_done`]
-    /// with `request_id` and the client driver's PrintTicket. The agent keeps
-    /// that ticket and sends it with the next jobs.
-    fn document_properties(
-        &self,
-        printer_id: u32,
-        request_id: u32,
-        print_ticket: &str,
-    ) -> zbus::Result<()>;
 }
 
 /// Desktop settings for remote sessions.
