@@ -36,8 +36,6 @@ The agent exports these interfaces at `/fr/ameleo/Agent`:
 | `fr.ameleo.Agent1` | `Version`, `Channels` and `SessionLocked` properties; `Reset()`, called when the client goes away, which also locks the session |
 | `fr.ameleo.Agent.Clipboard1` | `Grab(serial, mimes)`, `Release()`, `Request(mimes)`, `MaxSize`; signals `Grabbed` and `Released` |
 | `fr.ameleo.Agent.FileClipboard1` | `LockClipData(id)`, `UnlockClipData(id)`, `FileContents(lindex, flags, position, requested, clip_data_id, has_clip_data_id)` |
-| `fr.ameleo.Agent.Display1` | `SetEffects(no_wallpaper, no_font_smoothing, no_animation)` |
-| `fr.ameleo.Agent.FileTransfer1` | `Start(name, size)`, `Write(id, data)`, `Finish(id)`, `Cancel(id)` |
 | `fr.ameleo.Agent.Consent1` | `Ask(id, kind, who)`, `End(id)`: the signed-in user's consent before someone else views or controls the session; see [Consent](#consent) |
 
 The host exports these interfaces at `/fr/ameleo/Host`:

@@ -7,6 +7,11 @@ This file lists the changes in each release.
 - `fr.ameleo.Agent.Printer1` / `fr.ameleo.Host.Printer1`, `iface::PRINTER`,
   `iface::HOST_PRINTER`, the `printer` module and `print_link` are removed: the host now shows
   client printers to the guest as IPP-over-USB printers over usb-redir, without the agent.
+- `fr.ameleo.Agent.FileTransfer1`, `iface::FILE_TRANSFER` and `FILE_CHUNK_MAX` are removed: no
+  host pushes files to the guest's Downloads folder. Files still go through the clipboard
+  (`FileClipboard1`).
+- `fr.ameleo.Agent.Display1` and `iface::DISPLAY` are removed: no host sets the guest's display
+  effects.
 
 ## 0.7.0 — 2026-12-10
 
