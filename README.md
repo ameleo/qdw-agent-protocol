@@ -25,8 +25,8 @@ stream.
 ## Sessions
 
 The host is the D-Bus client and authenticates with `AUTH ANONYMOUS`; the agent is the server. Every
-new handshake on the stream starts a new session, and the agent then drops its clipboard ownership,
-transfers in progress and client printers. An agent should follow the D-Bus framing on the stream
+new handshake on the stream starts a new session, and the agent then drops its clipboard ownership
+and transfers in progress. An agent should follow the D-Bus framing on the stream
 rather than rely on the port to report that the host went away.
 
 The agent exports these interfaces at `/fr/ameleo/Agent`:
@@ -38,7 +38,6 @@ The agent exports these interfaces at `/fr/ameleo/Agent`:
 | `fr.ameleo.Agent.FileClipboard1` | `LockClipData(id)`, `UnlockClipData(id)`, `FileContents(lindex, flags, position, requested, clip_data_id, has_clip_data_id)` |
 | `fr.ameleo.Agent.Display1` | `SetEffects(no_wallpaper, no_font_smoothing, no_animation)` |
 | `fr.ameleo.Agent.FileTransfer1` | `Start(name, size)`, `Write(id, data)`, `Finish(id)`, `Cancel(id)` |
-| `fr.ameleo.Agent.Printer1` | `AddPrinter(id, name, is_default, capabilities, default_ticket)`, `RemovePrinter(id)`, `DocumentPropertiesDone(request_id, print_ticket, cancelled)` |
 | `fr.ameleo.Agent.Consent1` | `Ask(id, kind, who)`, `End(id)`: the signed-in user's consent before someone else views or controls the session; see [Consent](#consent) |
 
 The host exports these interfaces at `/fr/ameleo/Host`:
@@ -47,7 +46,6 @@ The host exports these interfaces at `/fr/ameleo/Host`:
   pastes data copied on the host side.
 * `fr.ameleo.Host.FileClipboard1`, with the same methods as the agent's, which the agent calls
   when a guest app pastes files copied on the host side.
-* `fr.ameleo.Host.Printer1`, for print jobs and the client driver's dialog.
 
 Conventions: text is UTF-8 with `\n` line endings on the wire. Interfaces are versioned by name: an
 incompatible change creates a new interface, and an existing signature never changes.
@@ -70,20 +68,6 @@ the PDUs without translating them.
 * On the host side, never wait for the client inside the loop that relays input and encodes
   frames: the pointer and the screen would freeze for as long as a file chunk takes.
 
-## Printers (Easy Print)
-
-* **Options.** `AddPrinter` carries the client driver's PrintCapabilities and its default
-  PrintTicket, so the guest printer offers the client driver's options with the client's
-  defaults. `AddPrinter` returns at once; the agent may install the printer later, when its user
-  logs on.
-* **Preferences.** The client driver's own dialog opens on the client: the agent calls
-  `Host.Printer1.DocumentProperties`, the host shows the dialog, then answers with
-  `Printer1.DocumentPropertiesDone`.
-* **Jobs.** Each job arrives as an OpenXPS document, with the ticket for the client driver inside
-  it (`Metadata/Job_PT.xml`), through `Host.Printer1.BeginJob`, then `WriteJob` in chunks of up
-  to 256 KiB, then `EndJob`. The host writes the document to the client's Easy Print printer.
-* **Lifecycle.** `RemovePrinter`, `Agent1.Reset` and a new D-Bus session remove the printers.
-
 ## Consent
 
 Before someone else views the session (`VIEW`) or takes control of it (`CONTROL`), the host asks
@@ -97,15 +81,6 @@ While a consent lasts, the agent shows who views or controls the session, and a 
 which calls `fr.ameleo.Host.Consent1.Stopped(id)`. A consent ends with the session's lock, its
 user's sign-out or a switch to another user: the agent calls `Stopped` for each. The host calls
 `End(id)` when it is over on its side, or to withdraw an unanswered request.
-
-## Windows print link
-
-On Windows, the client printers are virtual printers of a Print Support App, an MSIX package, on
-the inbox Microsoft Virtual Print Class Driver, so that they work under Windows protected print.
-The app is a separate program in the guest, and the host never sees it. The `print_link` module
-defines its guest-local link with the agent: the named pipe, the package the agent accepts, and
-the messages (install and remove the user's virtual printers, print a job, show the client
-driver's printing preferences).
 
 ## Usage
 
