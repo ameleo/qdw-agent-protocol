@@ -86,7 +86,7 @@ user's sign-out or a switch to another user: the agent calls `Stopped` for each.
 
 ```toml
 [dependencies]
-qdw-agent-protocol = { git = "https://github.com/ameleo/qdw-agent-protocol", tag = "v0.6.0" }
+qdw-agent-protocol = { git = "https://github.com/ameleo/qdw-agent-protocol", tag = "v0.8.0" }
 ```
 
 It uses zbus 6. The default `tokio` feature runs zbus on Tokio; the `default-rt` feature runs it on
