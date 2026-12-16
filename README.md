@@ -1,5 +1,10 @@
 # qdw-agent-protocol
 
+> **Moved.** Since 0.8.0 the crate lives in
+> [qemu-dbus-webrtc/crates/agent-protocol](https://github.com/ameleo/qemu-dbus-webrtc/tree/main/crates/agent-protocol)
+> and takes the server's version and tags. This repository is archived; its tags, up to v0.8.0,
+> still build.
+
 This crate defines the D-Bus contract between a host that serves a QEMU `-display dbus` virtual
 machine and the agent running in its guest. The two talk over one virtio-serial port, with a
 peer-to-peer D-Bus session on it and one versioned interface per feature. The crate provides the
